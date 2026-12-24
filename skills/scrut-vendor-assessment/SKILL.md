@@ -203,9 +203,11 @@ Pass `response_format: "json"` on every call (field names below are JSON's).
    `risk_score` 0–5 (needed when neither a stored score nor the picked option
    gives one, e.g. an unscored subjective answer) and optional `weightage`;
    `undo` first to change a score. A `flag` needs a `flag_reason` (ask the user);
-   `notify_vendor: true` emails it to the vendor (previews; they can reply, not
-   change the answer). Also `assignee_ids` (replaces the reviewers), `new_risk`,
-   `link_risk_ids`, `unlink_risk_ids` (unlinking previews; the risk also leaves
+   `notify_vendor: true` emails it to the questionnaire's vendor assignees
+   (previews; they can reply, not change the answer). If the vendor digest is
+   on for their email domain, Scrut doesn't send that email, and the digest
+   doesn't include the reason. Also `assignee_ids` (replaces the reviewers),
+   `new_risk`, `link_risk_ids`, `unlink_risk_ids` (unlinking previews; the risk also leaves
    the vendor's Risks tab): risks need Full access to Risks, and linking existing ones must
    be on for the workspace. Report `averageRiskScore`.
 6. **Complete:** `scrut_complete_vendor_questionnaire_assessments(
@@ -242,12 +244,15 @@ Pass `response_format: "json"` on every call (field names below are JSON's).
 1. **Create:** `scrut_create_vendor_mitigation_tasks(tasks: [{vendor_id, name,
    due_date, assignee_ids and/or assignee_poc_emails, primary_assignee?,
    description?, question_id?}])`, `due_date` today or later. A POC assignee
-   previews (email + portal login). `question_id` needs its questionnaire
-   Submitted or Assessed (or Overdue with a reviewed answer). Report `taskId`s.
+   previews (email + portal login; if the vendor digest is on for the POC's
+   email domain, the email isn't sent at once and the task is listed in the
+   digest instead). `question_id` needs its questionnaire Submitted or
+   Assessed (or Overdue with a reviewed answer). Report `taskId`s.
 2. **Edit:** `scrut_edit_vendor_mitigation_tasks(updates: [{task_id, ...}])`:
    `name`, `description`, `due_date`, `primary_assignee`; `assignee_ids` and
    `assignee_poc_emails` together replace the list (one left out = empty, so
-   resend POCs when changing users). Previews only when a POC is added.
+   resend POCs when changing users). New assignees are emailed; previews only
+   when a POC is added (portal access; the digest holds the email as in E1).
    Completed tasks can't change.
 3. **Attach evidence:** `scrut_upload_vendor_mitigation_task_attachment`
    (`task_id`; a file in C1's three steps, or `link`; `note`) → `result:
@@ -256,7 +261,9 @@ Pass `response_format: "json"` on every call (field names below are JSON's).
    assignees only, at least one attachment; Open, Overdue or Needs Revision →
    Pending Approval. POC-only tasks are submitted in the vendor portal.
 5. **Approve** (previews) → Completed, only when the user asks to approve these
-   tasks themselves: `scrut_approve_vendor_mitigation_tasks(task_ids)`.
+   tasks themselves: `scrut_approve_vendor_mitigation_tasks(task_ids)`. Scrut
+   emails only the assignees who are users in the workspace; a POC who isn't
+   one gets no email.
 6. **Send back:** `scrut_request_vendor_mitigation_task_revision(tasks:
    [{task_id, comment}])`; the comment (up to 500 characters, the user's
    wording) is emailed to every assignee, vendor POCs included (previews for 2+
@@ -268,7 +275,8 @@ Pass `response_format: "json"` on every call (field names below are JSON's).
    with `attachments[].documentId` (not Pending Approval or Completed; also
    leaves the vendor's Documents; removing the last one sends a Needs Revision
    or Overdue task back to Open). `scrut_delete_vendor_mitigation_tasks(
-   task_ids)`: not Completed; Scrut emails every assignee, POCs included.
+   task_ids)`: not Completed; Scrut emails no one about it, and Scrut users
+   among the assignees get an in-app notification.
 
 ## Worked example
 
